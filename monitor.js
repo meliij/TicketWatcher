@@ -8,15 +8,15 @@ const bot = new TelegramBot(process.env.BOT_TOKEN);
 
 const URLS = [
   {
-    url: "https://www.ticketmaster.com.br/event/pre-venda-army-membership-bts-world-tour-arirang-31-10",
+    url: "https://www.ticketmaster.com.br/event/venda-geral-bts-world-tour-arirang-31-10",
     name: "BTS dia 31"
   },
   {
-    url: "https://www.ticketmaster.com.br/event/pre-venda-army-membership-bts-world-tour-arirang-30-10",
+    url: "https://www.ticketmaster.com.br/event/venda-geral-bts-world-tour-arirang-30-10",
     name: "BTS dia 30"
   },
   {
-    url: "https://www.ticketmaster.com.br/event/pre-venda-army-membership-bts-world-tour-arirang-28-10",
+    url: "https://www.ticketmaster.com.br/event/venda-geral-bts-world-tour-arirang-28-10",
     name: "BTS dia 28"
   }
 ];
@@ -26,21 +26,22 @@ let lastStatus = {};
 let browser;
 let page;
 
-// 🔥 inicia o navegador UMA vez (evita travamento)
+// inicia o navegador UMA vez (evita travamento)
 async function initBrowser() {
   browser = await puppeteer.launch({
-    headless: true,
+    headless: "new",
     args: [
-      "--no-sandbox",
-      "--disable-dev-shm-usage",
-      "--disable-gpu"
+  "--no-sandbox",
+  "--disable-setuid-sandbox",
+  "--disable-dev-shm-usage",
+  "--disable-gpu"
     ]
   });
 
   page = await browser.newPage();
 }
 
-// 🔎 verifica ingressos
+// verifica ingressos
 async function checkTickets(event) {
   try {
     await page.goto(event.url, {
@@ -54,12 +55,12 @@ async function checkTickets(event) {
     const result = await page.evaluate(() => {
       const texto = document.body.innerText.toLowerCase();
 
-      // 🚫 detecta esgotado geral
+      // detecta esgotado geral
       const tudoEsgotado =
         texto.includes("todos os ingressos estão esgotados") ||
         texto.includes("esgotado");
 
-      // 🔘 procura botão real clicável
+      // procura botão real clicável
       const botoes = Array.from(document.querySelectorAll("button"));
 
       const botaoAtivo = botoes.some(btn => {
@@ -98,7 +99,7 @@ async function checkTickets(event) {
   }
 }
 
-// 🔄 loop principal
+// loop principal
 async function monitor() {
   console.log("🚀 Monitorando BTS...");
 
@@ -107,7 +108,7 @@ async function monitor() {
   }
 }
 
-// 🚀 inicia tudo
+// inicia tudo
 (async () => {
   await initBrowser();
 
