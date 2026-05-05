@@ -4,8 +4,10 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-const bot = new TelegramBot(process.env.BOT_TOKEN);
+// TELEGRAM (com polling ativado)
+const bot = new TelegramBot(process.env.BOT_TOKEN, { polling: true });
 
+// LISTA DE EVENTOS
 const URLS = [
   {
     url: "URL AQUI",
@@ -21,53 +23,63 @@ const URLS = [
   }
 ];
 
+// CONTROLE DE STATUS
 let lastStatus = {};
 
 let browser;
-let page;
 
-// inicia o navegador UMA vez para evitar overhead de abrir/fechar toda hora
+// INICIA O NAVEGADOR
 async function initBrowser() {
   browser = await puppeteer.launch({
     headless: "new",
     args: [
-  "--no-sandbox",
-  "--disable-setuid-sandbox",
-  "--disable-dev-shm-usage",
-  "--disable-gpu"
+      "--no-sandbox",
+      "--disable-setuid-sandbox",
+      "--disable-dev-shm-usage",
+      "--disable-gpu"
     ]
   });
-
-  page = await browser.newPage();
 }
 
-// verifica ingressos
+// VERIFICA INGRESSOS
 async function checkTickets(event) {
+  let page;
+
   try {
+    page = await browser.newPage();
+
+    // simula navegador real
+    await page.setUserAgent(
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+      "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    );
+
+    console.log(`🔎 Verificando: ${event.name}`);
+
     await page.goto(event.url, {
       waitUntil: "domcontentloaded",
       timeout: 60000
     });
 
-    // espera conteúdo carregar
-    await page.waitForFunction(() => document.body.innerText.length > 0);
+    // espera um pouco pra JS carregar
+    await page.waitForTimeout(4000);
+
+    // espera botões aparecerem
+    await page.waitForSelector("button", { timeout: 10000 });
 
     const result = await page.evaluate(() => {
       const texto = document.body.innerText.toLowerCase();
 
-      // detecta esgotado geral
-      const tudoEsgotado =
-        texto.includes("todos os ingressos estão esgotados") ||
-        texto.includes("esgotado");
-
-      // procura botão real clicável
       const botoes = Array.from(document.querySelectorAll("button"));
+
+      const tudoEsgotado =
+        texto.includes("todos os ingressos estão esgotados");
 
       const botaoAtivo = botoes.some(btn => {
         const t = btn.innerText.toLowerCase();
 
         return (
-          (t.includes("comprar") || t.includes("selecionar")) &&
+          (t.includes("comprar") || t.includes("ingressos")) &&
           !btn.disabled
         );
       });
@@ -83,12 +95,14 @@ async function checkTickets(event) {
       lastStatus[event.url] = available;
 
       if (available) {
+        console.log(`✅ DISPONÍVEL: ${event.name}`);
+
         await bot.sendMessage(
           process.env.CHAT_ID,
           `🚨 INGRESSOS DISPONÍVEIS!\n${event.name}\n${event.url}`
         );
       } else {
-        console.log(`❌ Esgotado: ${event.name}`);
+        console.log(`❌ ESGOTADO: ${event.name}`);
       }
     } else {
       console.log(`🔄 Sem mudança: ${event.name}`);
@@ -96,19 +110,21 @@ async function checkTickets(event) {
 
   } catch (err) {
     console.log(`⚠️ Erro em ${event.name}:`, err.message);
+  } finally {
+    if (page) await page.close();
   }
 }
 
-// loop principal
+// LOOP PRINCIPAL
 async function monitor() {
-  console.log("🚀 Monitorando ingressos...");
+  console.log("🚀 Monitorando ingressos...\n");
 
   for (const event of URLS) {
     await checkTickets(event);
   }
 }
 
-// inicia tudo
+// INICIALIZAÇÃO
 (async () => {
   await initBrowser();
 
