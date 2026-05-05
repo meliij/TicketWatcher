@@ -8,16 +8,16 @@ const bot = new TelegramBot(process.env.BOT_TOKEN);
 
 const URLS = [
   {
-    url: "https://www.ticketmaster.com.br/event/venda-geral-bts-world-tour-arirang-31-10",
-    name: "BTS dia 31"
+    url: "URL AQUI",
+    name: "Concerto x"
   },
   {
-    url: "https://www.ticketmaster.com.br/event/venda-geral-bts-world-tour-arirang-30-10",
-    name: "BTS dia 30"
+    url: "URL AQUI",
+    name: "Concerto x"
   },
   {
-    url: "https://www.ticketmaster.com.br/event/venda-geral-bts-world-tour-arirang-28-10",
-    name: "BTS dia 28"
+    url: "URL AQUI",
+    name: "Concerto x"
   }
 ];
 
@@ -26,7 +26,7 @@ let lastStatus = {};
 let browser;
 let page;
 
-// inicia o navegador UMA vez (evita travamento)
+// inicia o navegador UMA vez para evitar overhead de abrir/fechar toda hora
 async function initBrowser() {
   browser = await puppeteer.launch({
     headless: "new",
@@ -101,7 +101,7 @@ async function checkTickets(event) {
 
 // loop principal
 async function monitor() {
-  console.log("🚀 Monitorando BTS...");
+  console.log("🚀 Monitorando ingressos...");
 
   for (const event of URLS) {
     await checkTickets(event);
